@@ -30,7 +30,7 @@ Settings are stored in `HKCU\Software\LofiTray`.
 
 ## Resource use
 
-Measured on one Windows 11 PC: a 0.4 MB exe, about 2.5 MB of private memory (19 MB working set including shared Windows DLLs), and 1 to 3% of one CPU core while playing. While paused it closes the audio device and uses no CPU.
+Measured on one Windows 11 PC: a 0.5 MB exe, about 2.5 MB of private memory (19 MB working set including shared Windows DLLs), and 1 to 3% of one CPU core while playing. While paused it closes the audio device and uses no CPU.
 
 ## Development
 
