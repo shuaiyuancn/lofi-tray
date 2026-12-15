@@ -1,7 +1,10 @@
 use lofi_tray::composer::{
-    BarEvents, Composer, EventKind, MELODY_MAX_MIDI, MELODY_MIN_MIDI, SectionKind,
+    ALL_BASS_INSTRUMENTS, ALL_CHORD_INSTRUMENTS, ALL_COMPING_STYLES, ALL_DRUM_KITS,
+    ALL_LEAD_INSTRUMENTS, BarEvents, Composer, EventKind, GROOVES, HAT_PATTERNS, MELODY_MAX_MIDI,
+    MELODY_MIN_MIDI, MOTIF_TEMPLATES, NoteEvent, STRUCTURES, SectionKind, TuneHistory,
 };
 use lofi_tray::engine::Engine;
+use lofi_tray::synth::Synth;
 use lofi_tray::theory::{
     ALL_QUALITIES, ChordQuality, Mood, PROGRESSIONS, VOICING_MAX_MIDI, VOICING_MIN_MIDI,
     is_chord_tone, is_consonant_over_chord, is_valid_voicing, voice_chord,
@@ -202,17 +205,14 @@ fn melody_strong_beat_notes_are_chord_tones_and_sparse() {
                     );
                     if ev.step.is_multiple_of(4) {
                         total_strong_notes += 1;
+                        let (c_root, c_qual) = bar_events.chord_at_step(ev.step);
                         assert!(
-                            is_chord_tone(
-                                ev.midi_note,
-                                bar_events.chord_root_pc,
-                                bar_events.chord_spec.quality
-                            ),
+                            is_chord_tone(ev.midi_note, c_root, c_qual),
                             "strong-beat melody note {} at step {} is not a chord tone of root_pc={} {:?}",
                             ev.midi_note,
                             ev.step,
-                            bar_events.chord_root_pc,
-                            bar_events.chord_spec.quality
+                            c_root,
+                            c_qual
                         );
                     }
                 }
@@ -390,16 +390,13 @@ fn weak_beat_melody_notes_do_not_clash_by_semitone_with_chord() {
                 let ev = bar_events.events[i];
                 if ev.kind == EventKind::MelodyNote && !ev.step.is_multiple_of(4) {
                     weak_notes_checked += 1;
+                    let (c_root, c_qual) = bar_events.chord_at_step(ev.step);
                     assert!(
-                        is_consonant_over_chord(
-                            ev.midi_note,
-                            bar_events.chord_root_pc,
-                            bar_events.chord_spec.quality
-                        ),
+                        is_consonant_over_chord(ev.midi_note, c_root, c_qual),
                         "weak-beat melody note {} clashes by semitone with chord root_pc={} {:?}",
                         ev.midi_note,
-                        bar_events.chord_root_pc,
-                        bar_events.chord_spec.quality
+                        c_root,
+                        c_qual
                     );
                 }
             }
@@ -423,7 +420,8 @@ fn final_bar_resolves_to_held_tonic_with_soft_bass_root() {
             _ => Mood::Sleepy,
         };
         let mut comp = Composer::new(seed * 3571, mood, None, None);
-        let key_pc = comp.config.key_pc;
+        let last_sec = comp.config.sections[comp.config.num_sections - 1];
+        let key_pc = (comp.config.key_pc + last_sec.key_shift) % 12;
         let expected_quality = if comp.config.is_minor {
             ChordQuality::Min9
         } else {
@@ -495,5 +493,488 @@ fn ambience_continues_through_next_tune_fade() {
     assert!(
         rms > 0.002,
         "rain/crackle ambience should remain audible through tune fade (rms={rms})"
+    );
+}
+
+#[test]
+fn b_section_differs_from_a_in_progression_and_motif() {
+    let mut history = TuneHistory::new();
+    for seed in 1..=40u64 {
+        let mood = match seed % 3 {
+            0 => Mood::Focus,
+            1 => Mood::Chill,
+            _ => Mood::Sleepy,
+        };
+        let comp = Composer::new_with_history(seed * 2027, mood, &mut history);
+        let cfg = &comp.config;
+        let prog_a = &PROGRESSIONS[cfg.progression_idx];
+        let prog_b = &PROGRESSIONS[cfg.progression_b_idx];
+
+        assert_ne!(
+            cfg.progression_idx, cfg.progression_b_idx,
+            "B must have a different progression from A"
+        );
+        assert_eq!(
+            prog_a.is_minor, prog_b.is_minor,
+            "B must be in the same mode as A"
+        );
+        assert_ne!(
+            prog_a.chords[0].root_offset, prog_b.chords[0].root_offset,
+            "B must start on a different chord than A"
+        );
+        assert_ne!(
+            cfg.motif_a_template, cfg.motif_b_template,
+            "B must use a different motif rhythm template than A"
+        );
+        assert_ne!(
+            cfg.motif_a_anchor, cfg.motif_b_anchor,
+            "B must contrast in register with A"
+        );
+    }
+}
+
+#[test]
+fn history_rules_hold_over_60_consecutive_tunes_per_mood() {
+    for mood in [Mood::Focus, Mood::Chill, Mood::Sleepy] {
+        let mut history = TuneHistory::new();
+        let mut recent_progs: Vec<(usize, usize)> = Vec::new();
+        let mut prev_cfg: Option<lofi_tray::composer::TuneConfig> = None;
+
+        for i in 0..60u64 {
+            let comp = Composer::new_with_history(
+                (i + 1) * 9973 + mood.to_u32() as u64 * 100_003,
+                mood,
+                &mut history,
+            );
+            let cfg = comp.config;
+
+            // Neither A nor B progression may appear in the last 6 tunes.
+            let window_start = recent_progs.len().saturating_sub(6);
+            for &(pa, pb) in &recent_progs[window_start..] {
+                assert_ne!(
+                    cfg.progression_idx, pa,
+                    "tune {i} ({mood:?}) reused progression_a from last 6 tunes"
+                );
+                assert_ne!(
+                    cfg.progression_idx, pb,
+                    "tune {i} ({mood:?}) reused progression_b as A from last 6 tunes"
+                );
+                assert_ne!(
+                    cfg.progression_b_idx, pa,
+                    "tune {i} ({mood:?}) reused progression_a as B from last 6 tunes"
+                );
+                assert_ne!(
+                    cfg.progression_b_idx, pb,
+                    "tune {i} ({mood:?}) reused progression_b from last 6 tunes"
+                );
+            }
+
+            if let Some(prev) = prev_cfg {
+                assert_ne!(cfg.key_pc, prev.key_pc, "consecutive tunes repeated key");
+                assert_ne!(
+                    cfg.chord_instrument, prev.chord_instrument,
+                    "consecutive tunes repeated chord instrument"
+                );
+                assert_ne!(
+                    cfg.lead_instrument, prev.lead_instrument,
+                    "consecutive tunes repeated lead instrument"
+                );
+                assert_ne!(
+                    cfg.groove_idx, prev.groove_idx,
+                    "consecutive tunes repeated groove"
+                );
+                assert_ne!(
+                    cfg.structure_idx, prev.structure_idx,
+                    "consecutive tunes repeated structure"
+                );
+                if mood != Mood::Sleepy {
+                    assert!(
+                        (cfg.bpm - prev.bpm).abs() >= 3.99,
+                        "consecutive {mood:?} tunes had BPM gap < 4 ({} -> {})",
+                        prev.bpm,
+                        cfg.bpm
+                    );
+                }
+            }
+
+            recent_progs.push((cfg.progression_idx, cfg.progression_b_idx));
+            prev_cfg = Some(cfg);
+        }
+    }
+}
+
+#[test]
+fn every_pool_entry_is_reachable_over_many_seeds() {
+    let mut seen_prog = vec![false; PROGRESSIONS.len()];
+    let mut seen_groove = vec![false; GROOVES.len()];
+    let mut seen_hat = vec![false; HAT_PATTERNS.len()];
+    let mut seen_motif = vec![false; MOTIF_TEMPLATES.len()];
+    let mut seen_comp = vec![false; ALL_COMPING_STYLES.len()];
+    let mut seen_struct = vec![false; STRUCTURES.len()];
+    let mut seen_chord = vec![false; ALL_CHORD_INSTRUMENTS.len()];
+    let mut seen_lead = vec![false; ALL_LEAD_INSTRUMENTS.len()];
+    let mut seen_bass = vec![false; ALL_BASS_INSTRUMENTS.len()];
+    let mut seen_kit = vec![false; ALL_DRUM_KITS.len()];
+    let mut seen_triplet = false;
+    let mut seen_keys_led = false;
+
+    let mut history = TuneHistory::new();
+    for seed in 1..=600u64 {
+        let mood = match seed % 3 {
+            0 => Mood::Focus,
+            1 => Mood::Chill,
+            _ => Mood::Sleepy,
+        };
+        let comp = Composer::new_with_history(seed * 65537 + 17, mood, &mut history);
+        let cfg = &comp.config;
+
+        seen_prog[cfg.progression_idx] = true;
+        seen_prog[cfg.progression_b_idx] = true;
+        seen_groove[cfg.groove_idx] = true;
+        seen_hat[cfg.hat_pattern_idx] = true;
+        seen_hat[cfg.hat_pattern_a2_idx] = true;
+        seen_motif[cfg.motif_a_template] = true;
+        seen_motif[cfg.motif_b_template] = true;
+        seen_comp[ALL_COMPING_STYLES
+            .iter()
+            .position(|&c| c == cfg.comping_a)
+            .unwrap()] = true;
+        seen_comp[ALL_COMPING_STYLES
+            .iter()
+            .position(|&c| c == cfg.comping_b)
+            .unwrap()] = true;
+        seen_comp[ALL_COMPING_STYLES
+            .iter()
+            .position(|&c| c == cfg.comping_a2)
+            .unwrap()] = true;
+        seen_struct[cfg.structure_idx] = true;
+        seen_chord[ALL_CHORD_INSTRUMENTS
+            .iter()
+            .position(|&c| c == cfg.chord_instrument)
+            .unwrap()] = true;
+        seen_lead[ALL_LEAD_INSTRUMENTS
+            .iter()
+            .position(|&c| c == cfg.lead_instrument)
+            .unwrap()] = true;
+        seen_bass[ALL_BASS_INSTRUMENTS
+            .iter()
+            .position(|&c| c == cfg.bass_instrument)
+            .unwrap()] = true;
+        seen_kit[ALL_DRUM_KITS
+            .iter()
+            .position(|&c| c == cfg.drum_kit.kind)
+            .unwrap()] = true;
+        if cfg.triplet_feel {
+            seen_triplet = true;
+        }
+        if cfg.keys_led {
+            seen_keys_led = true;
+        }
+    }
+
+    assert!(
+        seen_prog.iter().all(|&b| b),
+        "unreached progression: {seen_prog:?}"
+    );
+    assert!(
+        seen_groove.iter().all(|&b| b),
+        "unreached groove: {seen_groove:?}"
+    );
+    assert!(
+        seen_hat.iter().all(|&b| b),
+        "unreached hat pattern: {seen_hat:?}"
+    );
+    assert!(
+        seen_motif.iter().all(|&b| b),
+        "unreached motif template: {seen_motif:?}"
+    );
+    assert!(
+        seen_comp.iter().all(|&b| b),
+        "unreached comping style: {seen_comp:?}"
+    );
+    assert!(
+        seen_struct.iter().all(|&b| b),
+        "unreached structure: {seen_struct:?}"
+    );
+    assert!(seen_chord.iter().all(|&b| b), "unreached chord instrument");
+    assert!(seen_lead.iter().all(|&b| b), "unreached lead instrument");
+    assert!(seen_bass.iter().all(|&b| b), "unreached bass instrument");
+    assert!(seen_kit.iter().all(|&b| b), "unreached drum kit");
+    assert!(seen_triplet, "triplet_feel was never reached");
+    assert!(seen_keys_led, "keys_led was never reached");
+}
+
+#[test]
+fn strong_beat_and_clash_rules_hold_per_beat_including_split_bars_and_no_dropped_events() {
+    let mut bar_events = BarEvents::empty();
+    let mut split_bars_seen = 0usize;
+    let mut split_bar_second_half_notes = 0usize;
+
+    for seed in 1..=35u64 {
+        let mood = match seed % 3 {
+            0 => Mood::Focus,
+            1 => Mood::Chill,
+            _ => Mood::Sleepy,
+        };
+        let mut comp = Composer::new(seed * 4099, mood, None, None);
+        while !comp.is_finished() {
+            comp.generate_next_bar(SR, &mut bar_events);
+            assert_eq!(
+                bar_events.dropped_events, 0,
+                "bar event buffer overflowed (dropped={})",
+                bar_events.dropped_events
+            );
+            if bar_events.chord_second.is_some() {
+                split_bars_seen += 1;
+            }
+            for ev in bar_events.events.iter().take(bar_events.len) {
+                if ev.kind == EventKind::MelodyNote {
+                    let (root, qual) = bar_events.chord_at_step(ev.step);
+                    if bar_events.chord_second.is_some() && ev.step >= 8 {
+                        split_bar_second_half_notes += 1;
+                    }
+                    if ev.step.is_multiple_of(4) {
+                        assert!(
+                            is_chord_tone(ev.midi_note, root, qual),
+                            "split/normal strong-beat melody {} not chord tone of ({root}, {qual:?})",
+                            ev.midi_note
+                        );
+                    } else {
+                        assert!(
+                            is_consonant_over_chord(ev.midi_note, root, qual),
+                            "split/normal weak-beat melody {} clashes with ({root}, {qual:?})",
+                            ev.midi_note
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    assert!(
+        split_bars_seen >= 20,
+        "expected split bars to occur frequently, saw {split_bars_seen}"
+    );
+    assert!(
+        split_bar_second_half_notes >= 10,
+        "expected melody notes in second half of split bars, saw {split_bar_second_half_notes}"
+    );
+}
+
+#[test]
+fn every_tune_lasts_between_110_and_250_seconds() {
+    let mut history = TuneHistory::new();
+    for seed in 1..=120u64 {
+        let mood = match seed % 3 {
+            0 => Mood::Focus,
+            1 => Mood::Chill,
+            _ => Mood::Sleepy,
+        };
+        let comp = Composer::new_with_history(seed * 12347, mood, &mut history);
+        let secs = comp.config.duration_secs();
+        assert!(
+            (110.0..=250.0).contains(&secs),
+            "tune duration {secs:.1}s out of [110, 250]s (mood={mood:?}, bpm={}, bars={})",
+            comp.config.bpm,
+            comp.config.total_bars
+        );
+    }
+}
+
+#[test]
+fn each_instrument_and_kit_choice_level_matched_within_4_db() {
+    fn measure_rms_db(mut synth: Synth, events: &[NoteEvent], total_samples: usize) -> f64 {
+        let mut cursor = 0usize;
+        let mut sum_sq = 0.0f64;
+        for s in 0..total_samples {
+            while cursor < events.len() && events[cursor].sample_offset as usize <= s {
+                synth.trigger(&events[cursor]);
+                cursor += 1;
+            }
+            let o = synth.render_sample();
+            let l = (o.music_l + o.melody_l + o.drums_l) as f64;
+            let r = (o.music_r + o.melody_r + o.drums_r) as f64;
+            sum_sq += l * l + r * r;
+        }
+        let rms = (sum_sq / (total_samples * 2) as f64).sqrt();
+        20.0 * rms.max(1e-9).log10()
+    }
+
+    let base_comp = Composer::new(42, Mood::Focus, None, None);
+    let dur_2s = (SR as usize) * 2;
+
+    // 1. Chord instruments (same 4-note chord strummed)
+    let chord_events: Vec<NoteEvent> = [57u8, 60, 64, 67]
+        .iter()
+        .enumerate()
+        .map(|(i, &m)| NoteEvent {
+            sample_offset: (i as u32) * 320,
+            kind: EventKind::KeysNote,
+            midi_note: m,
+            velocity: 0.55,
+            duration_samples: SR + SR / 2,
+            step: 0,
+        })
+        .collect();
+    let mut chord_dbs = Vec::new();
+    for &inst in &ALL_CHORD_INSTRUMENTS {
+        let mut cfg = base_comp.config;
+        cfg.chord_instrument = inst;
+        let mut synth = Synth::new(SR, 1);
+        synth.apply_tune(&cfg);
+        chord_dbs.push(measure_rms_db(synth, &chord_events, dur_2s));
+    }
+    let chord_spread = chord_dbs.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+        - chord_dbs.iter().copied().fold(f64::INFINITY, f64::min);
+    assert!(
+        chord_spread <= 4.0,
+        "chord instruments RMS spread {chord_spread:.2} dB > 4 dB: {chord_dbs:?}"
+    );
+
+    // 2. Lead instruments (same 3-note melodic phrase)
+    let lead_events = vec![
+        NoteEvent {
+            sample_offset: 0,
+            kind: EventKind::MelodyNote,
+            midi_note: 76,
+            velocity: 0.58,
+            duration_samples: SR / 2,
+            step: 0,
+        },
+        NoteEvent {
+            sample_offset: SR * 3 / 4,
+            kind: EventKind::MelodyNote,
+            midi_note: 79,
+            velocity: 0.56,
+            duration_samples: SR / 2,
+            step: 6,
+        },
+        NoteEvent {
+            sample_offset: SR * 5 / 4,
+            kind: EventKind::MelodyNote,
+            midi_note: 74,
+            velocity: 0.54,
+            duration_samples: SR / 2,
+            step: 10,
+        },
+    ];
+    let mut lead_dbs = Vec::new();
+    for &inst in &ALL_LEAD_INSTRUMENTS {
+        let mut cfg = base_comp.config;
+        cfg.lead_instrument = inst;
+        let mut synth = Synth::new(SR, 1);
+        synth.apply_tune(&cfg);
+        lead_dbs.push(measure_rms_db(synth, &lead_events, dur_2s));
+    }
+    let lead_spread = lead_dbs.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+        - lead_dbs.iter().copied().fold(f64::INFINITY, f64::min);
+    assert!(
+        lead_spread <= 4.0,
+        "lead instruments RMS spread {lead_spread:.2} dB > 4 dB: {lead_dbs:?}"
+    );
+
+    // 3. Bass instruments (same 2-note bass bar)
+    let bass_events = vec![
+        NoteEvent {
+            sample_offset: 0,
+            kind: EventKind::BassNote,
+            midi_note: 38,
+            velocity: 0.68,
+            duration_samples: SR,
+            step: 0,
+        },
+        NoteEvent {
+            sample_offset: SR,
+            kind: EventKind::BassNote,
+            midi_note: 45,
+            velocity: 0.62,
+            duration_samples: SR * 3 / 4,
+            step: 8,
+        },
+    ];
+    let mut bass_dbs = Vec::new();
+    for &inst in &ALL_BASS_INSTRUMENTS {
+        let mut cfg = base_comp.config;
+        cfg.bass_instrument = inst;
+        let mut synth = Synth::new(SR, 1);
+        synth.apply_tune(&cfg);
+        bass_dbs.push(measure_rms_db(synth, &bass_events, dur_2s));
+    }
+    let bass_spread = bass_dbs.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+        - bass_dbs.iter().copied().fold(f64::INFINITY, f64::min);
+    assert!(
+        bass_spread <= 4.0,
+        "bass instruments RMS spread {bass_spread:.2} dB > 4 dB: {bass_dbs:?}"
+    );
+
+    // 4. Drum kits (same 1-bar groove)
+    let drum_events = vec![
+        NoteEvent {
+            sample_offset: 0,
+            kind: EventKind::Kick,
+            midi_note: 36,
+            velocity: 0.88,
+            duration_samples: SR / 4,
+            step: 0,
+        },
+        NoteEvent {
+            sample_offset: SR / 4,
+            kind: EventKind::ClosedHat,
+            midi_note: 42,
+            velocity: 0.55,
+            duration_samples: SR / 20,
+            step: 2,
+        },
+        NoteEvent {
+            sample_offset: SR / 2,
+            kind: EventKind::Snare,
+            midi_note: 38,
+            velocity: 0.85,
+            duration_samples: SR / 5,
+            step: 4,
+        },
+        NoteEvent {
+            sample_offset: SR * 3 / 4,
+            kind: EventKind::ClosedHat,
+            midi_note: 42,
+            velocity: 0.55,
+            duration_samples: SR / 20,
+            step: 6,
+        },
+        NoteEvent {
+            sample_offset: SR,
+            kind: EventKind::Kick,
+            midi_note: 36,
+            velocity: 0.80,
+            duration_samples: SR / 4,
+            step: 8,
+        },
+        NoteEvent {
+            sample_offset: SR * 3 / 2,
+            kind: EventKind::Snare,
+            midi_note: 38,
+            velocity: 0.85,
+            duration_samples: SR / 5,
+            step: 12,
+        },
+    ];
+    let mut kit_dbs = Vec::new();
+    for &kit_kind in &ALL_DRUM_KITS {
+        let mut cfg = base_comp.config;
+        cfg.drum_kit.kind = kit_kind;
+        cfg.drum_kit.snare_rim_blend = match kit_kind {
+            lofi_tray::composer::DrumKitKind::DustyBoomBap => 0.30,
+            lofi_tray::composer::DrumKitKind::WoodyRim => 0.78,
+            lofi_tray::composer::DrumKitKind::MellowBrush => 0.15,
+        };
+        let mut synth = Synth::new(SR, 1);
+        synth.apply_tune(&cfg);
+        kit_dbs.push(measure_rms_db(synth, &drum_events, dur_2s));
+    }
+    let kit_spread = kit_dbs.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+        - kit_dbs.iter().copied().fold(f64::INFINITY, f64::min);
+    assert!(
+        kit_spread <= 4.0,
+        "drum kits RMS spread {kit_spread:.2} dB > 4 dB: {kit_dbs:?}"
     );
 }

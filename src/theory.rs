@@ -36,10 +36,11 @@ pub enum ChordQuality {
     Dom13,
     Dom7b9,
     HalfDim7,
+    Dim7,
     Sus4Dom9,
 }
 
-pub const ALL_QUALITIES: [ChordQuality; 11] = [
+pub const ALL_QUALITIES: [ChordQuality; 12] = [
     ChordQuality::Maj7,
     ChordQuality::Maj9,
     ChordQuality::Min7,
@@ -50,6 +51,7 @@ pub const ALL_QUALITIES: [ChordQuality; 11] = [
     ChordQuality::Dom13,
     ChordQuality::Dom7b9,
     ChordQuality::HalfDim7,
+    ChordQuality::Dim7,
     ChordQuality::Sus4Dom9,
 ];
 
@@ -74,8 +76,9 @@ const fn c(root_offset: u8, quality: ChordQuality) -> ChordSpec {
     }
 }
 
-/// 15 idiomatic 4- and 8-bar lofi and jazz progressions.
+/// 40 idiomatic 4- and 8-bar lofi and jazz progressions (25 major, 15 minor; 10 of 8 bars).
 pub const PROGRESSIONS: &[Progression] = &[
+    // --- Major 4-bar progressions (1..20) ---
     // 1. Classic ii-V-I-vi
     Progression {
         name: "ii-V-I-vi",
@@ -109,7 +112,7 @@ pub const PROGRESSIONS: &[Progression] = &[
             c(2, ChordQuality::Min9),
         ],
     },
-    // 4. Borrowed minor iv: IVmaj7-iv9-iii7-vi9
+    // 4. Borrowed minor iv: IVmaj9-iv9-iii7-vi9
     Progression {
         name: "IV-iv-iii-vi",
         is_minor: false,
@@ -142,51 +145,7 @@ pub const PROGRESSIONS: &[Progression] = &[
             c(5, ChordQuality::Maj9),
         ],
     },
-    // 7. Minor lofi i-VI-III-VII
-    Progression {
-        name: "minor-i-VI-III-VII",
-        is_minor: true,
-        chords: &[
-            c(0, ChordQuality::Min9),
-            c(8, ChordQuality::Maj9),
-            c(3, ChordQuality::Maj7),
-            c(10, ChordQuality::Dom13),
-        ],
-    },
-    // 8. Minor ii-V-i-VI
-    Progression {
-        name: "minor-ii-V-i-VI",
-        is_minor: true,
-        chords: &[
-            c(2, ChordQuality::HalfDim7),
-            c(7, ChordQuality::Dom7b9),
-            c(0, ChordQuality::Min9),
-            c(8, ChordQuality::Maj9),
-        ],
-    },
-    // 9. Minor i-iv-VII-III
-    Progression {
-        name: "minor-i-iv-VII-III",
-        is_minor: true,
-        chords: &[
-            c(0, ChordQuality::Min11),
-            c(5, ChordQuality::Min9),
-            c(10, ChordQuality::Dom13),
-            c(3, ChordQuality::Maj9),
-        ],
-    },
-    // 10. Minor Andalusian jazz: i9-VII13-VImaj9-V7b9
-    Progression {
-        name: "minor-descending",
-        is_minor: true,
-        chords: &[
-            c(0, ChordQuality::Min9),
-            c(10, ChordQuality::Dom13),
-            c(8, ChordQuality::Maj9),
-            c(7, ChordQuality::Dom7b9),
-        ],
-    },
-    // 11. Dreamy IV-I-ii11-V9sus
+    // 7. Dreamy IV-I-ii11-V9sus
     Progression {
         name: "IV-I-ii11-Vsus",
         is_minor: false,
@@ -197,7 +156,7 @@ pub const PROGRESSIONS: &[Progression] = &[
             c(7, ChordQuality::Sus4Dom9),
         ],
     },
-    // 12. Floating IV-Vsus-iii-vi
+    // 8. Floating IV-Vsus-iii-vi
     Progression {
         name: "floating-IV-Vsus-iii-vi",
         is_minor: false,
@@ -208,7 +167,140 @@ pub const PROGRESSIONS: &[Progression] = &[
             c(9, ChordQuality::Min9),
         ],
     },
-    // 13. Neo-soul 8-bar with borrowed iv
+    // 9. Warm I-vi-ii-V
+    Progression {
+        name: "I-vi-ii-V",
+        is_minor: false,
+        chords: &[
+            c(0, ChordQuality::Maj9),
+            c(9, ChordQuality::Min9),
+            c(2, ChordQuality::Min9),
+            c(7, ChordQuality::Dom13),
+        ],
+    },
+    // 10. Neo-soul vi-IV-I-V
+    Progression {
+        name: "vi-IV-I-Vsus",
+        is_minor: false,
+        chords: &[
+            c(9, ChordQuality::Min9),
+            c(5, ChordQuality::Maj9),
+            c(0, ChordQuality::Maj9),
+            c(7, ChordQuality::Sus4Dom9),
+        ],
+    },
+    // 11. Chromatic walkdown I-III7-vi-iv9
+    Progression {
+        name: "I-III7-vi-iv",
+        is_minor: false,
+        chords: &[
+            c(0, ChordQuality::Maj9),
+            c(4, ChordQuality::Dom7b9),
+            c(9, ChordQuality::Min9),
+            c(5, ChordQuality::Min9),
+        ],
+    },
+    // 12. Sunny I-IV-iii-ii
+    Progression {
+        name: "I-IV-iii-ii",
+        is_minor: false,
+        chords: &[
+            c(0, ChordQuality::Maj9),
+            c(5, ChordQuality::Maj9),
+            c(4, ChordQuality::Min7),
+            c(2, ChordQuality::Min11),
+        ],
+    },
+    // 13. Backdoor cadence IV-bVII13-I-vi
+    Progression {
+        name: "backdoor-IV-bVII-I-vi",
+        is_minor: false,
+        chords: &[
+            c(5, ChordQuality::Maj9),
+            c(10, ChordQuality::Dom13),
+            c(0, ChordQuality::Maj9),
+            c(9, ChordQuality::Min9),
+        ],
+    },
+    // 14. Secondary dominant I-VI7-ii9-V13
+    Progression {
+        name: "I-VI7-ii-V",
+        is_minor: false,
+        chords: &[
+            c(0, ChordQuality::Maj7),
+            c(9, ChordQuality::Dom7b9),
+            c(2, ChordQuality::Min9),
+            c(7, ChordQuality::Dom13),
+        ],
+    },
+    // 15. Lydian drift I-II9-ii9-V13
+    Progression {
+        name: "I-II9-ii9-V13",
+        is_minor: false,
+        chords: &[
+            c(0, ChordQuality::Maj9),
+            c(2, ChordQuality::Dom9),
+            c(2, ChordQuality::Min9),
+            c(7, ChordQuality::Dom13),
+        ],
+    },
+    // 16. vi-ii-V-I jazz loop
+    Progression {
+        name: "vi-ii-V-I",
+        is_minor: false,
+        chords: &[
+            c(9, ChordQuality::Min11),
+            c(2, ChordQuality::Min9),
+            c(7, ChordQuality::Dom9),
+            c(0, ChordQuality::Maj9),
+        ],
+    },
+    // 17. Modal ii11-iii7-IVmaj9-iii7
+    Progression {
+        name: "ii-iii-IV-iii",
+        is_minor: false,
+        chords: &[
+            c(2, ChordQuality::Min11),
+            c(4, ChordQuality::Min7),
+            c(5, ChordQuality::Maj9),
+            c(4, ChordQuality::Min7),
+        ],
+    },
+    // 18. Bittersweet iii-bIII°7-ii9-V13
+    Progression {
+        name: "iii-dim-ii-V",
+        is_minor: false,
+        chords: &[
+            c(4, ChordQuality::Min7),
+            c(3, ChordQuality::Dim7),
+            c(2, ChordQuality::Min9),
+            c(7, ChordQuality::Dom13),
+        ],
+    },
+    // 19. Warm IV-V13-I-bVII9
+    Progression {
+        name: "IV-V-I-bVII",
+        is_minor: false,
+        chords: &[
+            c(5, ChordQuality::Maj9),
+            c(7, ChordQuality::Dom13),
+            c(0, ChordQuality::Maj9),
+            c(10, ChordQuality::Dom9),
+        ],
+    },
+    // 20. Quiet vi-iii-IV-I
+    Progression {
+        name: "vi-iii-IV-I",
+        is_minor: false,
+        chords: &[
+            c(9, ChordQuality::Min9),
+            c(4, ChordQuality::Min7),
+            c(5, ChordQuality::Maj9),
+            c(0, ChordQuality::Maj9),
+        ],
+    },
+    // --- Major 8-bar progressions (21..25) ---
+    // 21. Neo-soul 8-bar with borrowed iv
     Progression {
         name: "neo-soul-8",
         is_minor: false,
@@ -223,22 +315,7 @@ pub const PROGRESSIONS: &[Progression] = &[
             c(9, ChordQuality::Dom7b9),
         ],
     },
-    // 14. Autumn-leaves 8-bar (minor-leaning)
-    Progression {
-        name: "autumn-8",
-        is_minor: true,
-        chords: &[
-            c(5, ChordQuality::Min9),
-            c(10, ChordQuality::Dom13),
-            c(3, ChordQuality::Maj9),
-            c(8, ChordQuality::Maj9),
-            c(2, ChordQuality::HalfDim7),
-            c(7, ChordQuality::Dom7b9),
-            c(0, ChordQuality::Min9),
-            c(0, ChordQuality::Min11),
-        ],
-    },
-    // 15. Rainy jazz 8-bar with tritone sub
+    // 22. Rainy jazz 8-bar with tritone sub
     Progression {
         name: "rainy-jazz-8",
         is_minor: false,
@@ -253,7 +330,267 @@ pub const PROGRESSIONS: &[Progression] = &[
             c(1, ChordQuality::Dom9),
         ],
     },
+    // 23. Misty-style 8-bar major
+    Progression {
+        name: "misty-8",
+        is_minor: false,
+        chords: &[
+            c(0, ChordQuality::Maj9),
+            c(7, ChordQuality::Min9),
+            c(0, ChordQuality::Dom13),
+            c(5, ChordQuality::Maj9),
+            c(5, ChordQuality::Min9),
+            c(10, ChordQuality::Dom13),
+            c(0, ChordQuality::Maj9),
+            c(9, ChordQuality::Min9),
+        ],
+    },
+    // 24. Cafe walk 8-bar starting on ii
+    Progression {
+        name: "cafe-walk-8",
+        is_minor: false,
+        chords: &[
+            c(2, ChordQuality::Min9),
+            c(7, ChordQuality::Dom13),
+            c(4, ChordQuality::Min7),
+            c(9, ChordQuality::Min9),
+            c(2, ChordQuality::Min11),
+            c(5, ChordQuality::Min9),
+            c(0, ChordQuality::Maj9),
+            c(7, ChordQuality::Sus4Dom9),
+        ],
+    },
+    // 25. Evening terrace 8-bar starting on vi
+    Progression {
+        name: "terrace-8",
+        is_minor: false,
+        chords: &[
+            c(9, ChordQuality::Min9),
+            c(2, ChordQuality::Min9),
+            c(7, ChordQuality::Dom13),
+            c(0, ChordQuality::Maj9),
+            c(5, ChordQuality::Maj9),
+            c(4, ChordQuality::Dom7b9),
+            c(9, ChordQuality::Min11),
+            c(7, ChordQuality::Sus4Dom9),
+        ],
+    },
+    // --- Minor 4-bar progressions (26..35) ---
+    // 26. Minor lofi i-VI-III-VII
+    Progression {
+        name: "minor-i-VI-III-VII",
+        is_minor: true,
+        chords: &[
+            c(0, ChordQuality::Min9),
+            c(8, ChordQuality::Maj9),
+            c(3, ChordQuality::Maj7),
+            c(10, ChordQuality::Dom13),
+        ],
+    },
+    // 27. Minor ii-V-i-VI
+    Progression {
+        name: "minor-ii-V-i-VI",
+        is_minor: true,
+        chords: &[
+            c(2, ChordQuality::HalfDim7),
+            c(7, ChordQuality::Dom7b9),
+            c(0, ChordQuality::Min9),
+            c(8, ChordQuality::Maj9),
+        ],
+    },
+    // 28. Minor i-iv-VII-III
+    Progression {
+        name: "minor-i-iv-VII-III",
+        is_minor: true,
+        chords: &[
+            c(0, ChordQuality::Min11),
+            c(5, ChordQuality::Min9),
+            c(10, ChordQuality::Dom13),
+            c(3, ChordQuality::Maj9),
+        ],
+    },
+    // 29. Minor Andalusian jazz: i9-VII13-VImaj9-V7b9
+    Progression {
+        name: "minor-descending",
+        is_minor: true,
+        chords: &[
+            c(0, ChordQuality::Min9),
+            c(10, ChordQuality::Dom13),
+            c(8, ChordQuality::Maj9),
+            c(7, ChordQuality::Dom7b9),
+        ],
+    },
+    // 30. Dorian groove i9-IV13-i9-bVII9
+    Progression {
+        name: "dorian-i-IV",
+        is_minor: true,
+        chords: &[
+            c(0, ChordQuality::Min9),
+            c(5, ChordQuality::Dom13),
+            c(0, ChordQuality::Min11),
+            c(10, ChordQuality::Dom9),
+        ],
+    },
+    // 31. Minor VI-VII-i-v
+    Progression {
+        name: "minor-VI-VII-i-v",
+        is_minor: true,
+        chords: &[
+            c(8, ChordQuality::Maj9),
+            c(10, ChordQuality::Dom9),
+            c(0, ChordQuality::Min9),
+            c(7, ChordQuality::Min7),
+        ],
+    },
+    // 32. Minor iv-i-iiø-V7b9
+    Progression {
+        name: "minor-iv-i-ii-V",
+        is_minor: true,
+        chords: &[
+            c(5, ChordQuality::Min9),
+            c(0, ChordQuality::Min9),
+            c(2, ChordQuality::HalfDim7),
+            c(7, ChordQuality::Dom7b9),
+        ],
+    },
+    // 33. Minor III-VI-iiø-V7b9
+    Progression {
+        name: "minor-III-VI-ii-V",
+        is_minor: true,
+        chords: &[
+            c(3, ChordQuality::Maj9),
+            c(8, ChordQuality::Maj9),
+            c(2, ChordQuality::HalfDim7),
+            c(7, ChordQuality::Dom7b9),
+        ],
+    },
+    // 34. Minor tritone sub iv9-bII9-i9-V9sus
+    Progression {
+        name: "minor-tritone",
+        is_minor: true,
+        chords: &[
+            c(5, ChordQuality::Min9),
+            c(1, ChordQuality::Dom9),
+            c(0, ChordQuality::Min9),
+            c(7, ChordQuality::Sus4Dom9),
+        ],
+    },
+    // 35. Minor misty VII-III-VI-V7b9
+    Progression {
+        name: "minor-VII-III-VI-V",
+        is_minor: true,
+        chords: &[
+            c(10, ChordQuality::Dom13),
+            c(3, ChordQuality::Maj9),
+            c(8, ChordQuality::Maj9),
+            c(7, ChordQuality::Dom7b9),
+        ],
+    },
+    // --- Minor 8-bar progressions (36..40) ---
+    // 36. Autumn-leaves 8-bar
+    Progression {
+        name: "autumn-8",
+        is_minor: true,
+        chords: &[
+            c(5, ChordQuality::Min9),
+            c(10, ChordQuality::Dom13),
+            c(3, ChordQuality::Maj9),
+            c(8, ChordQuality::Maj9),
+            c(2, ChordQuality::HalfDim7),
+            c(7, ChordQuality::Dom7b9),
+            c(0, ChordQuality::Min9),
+            c(0, ChordQuality::Min11),
+        ],
+    },
+    // 37. Midnight blue 8-bar minor
+    Progression {
+        name: "midnight-blue-8",
+        is_minor: true,
+        chords: &[
+            c(0, ChordQuality::Min9),
+            c(0, ChordQuality::Min11),
+            c(5, ChordQuality::Min9),
+            c(5, ChordQuality::Dom13),
+            c(8, ChordQuality::Maj9),
+            c(7, ChordQuality::Dom7b9),
+            c(0, ChordQuality::Min9),
+            c(2, ChordQuality::HalfDim7),
+        ],
+    },
+    // 38. Velvet rain 8-bar starting on VI
+    Progression {
+        name: "velvet-rain-8",
+        is_minor: true,
+        chords: &[
+            c(8, ChordQuality::Maj9),
+            c(7, ChordQuality::Dom7b9),
+            c(0, ChordQuality::Min9),
+            c(10, ChordQuality::Dom13),
+            c(5, ChordQuality::Min9),
+            c(2, ChordQuality::HalfDim7),
+            c(7, ChordQuality::Dom7b9),
+            c(0, ChordQuality::Min11),
+        ],
+    },
+    // 39. Night train 8-bar starting on iv
+    Progression {
+        name: "night-train-8",
+        is_minor: true,
+        chords: &[
+            c(5, ChordQuality::Min9),
+            c(0, ChordQuality::Min9),
+            c(8, ChordQuality::Maj9),
+            c(3, ChordQuality::Maj7),
+            c(2, ChordQuality::HalfDim7),
+            c(7, ChordQuality::Dom7b9),
+            c(0, ChordQuality::Min9),
+            c(1, ChordQuality::Dom9),
+        ],
+    },
+    // 40. Blue room 8-bar starting on iiø
+    Progression {
+        name: "blue-room-8",
+        is_minor: true,
+        chords: &[
+            c(2, ChordQuality::HalfDim7),
+            c(7, ChordQuality::Dom7b9),
+            c(0, ChordQuality::Min9),
+            c(5, ChordQuality::Min9),
+            c(10, ChordQuality::Dom13),
+            c(3, ChordQuality::Maj9),
+            c(8, ChordQuality::Maj9),
+            c(7, ChordQuality::Dom7b9),
+        ],
+    },
 ];
+
+/// Returns an idiomatic substituted extension for harmonic color on repeats.
+pub fn substitute_extension(q: ChordQuality) -> ChordQuality {
+    match q {
+        ChordQuality::Maj7 => ChordQuality::Maj9,
+        ChordQuality::Maj9 => ChordQuality::Maj7,
+        ChordQuality::Min7 => ChordQuality::Min9,
+        ChordQuality::Min9 => ChordQuality::Min11,
+        ChordQuality::Min11 => ChordQuality::Min9,
+        ChordQuality::Dom7 => ChordQuality::Dom9,
+        ChordQuality::Dom9 => ChordQuality::Dom13,
+        ChordQuality::Dom13 => ChordQuality::Dom9,
+        ChordQuality::Dom7b9 => ChordQuality::Dom13,
+        ChordQuality::Sus4Dom9 => ChordQuality::Dom13,
+        other => other,
+    }
+}
+
+/// Builds a passing/approach chord leading into `next_root_pc`:
+/// 0 = secondary dominant (V9 of next), 1 = tritone substitute (bII9 of next),
+/// 2 = diminished passing chord (vii°7 of next).
+pub fn passing_chord_into(next_root_pc: u8, variant: usize) -> (u8, ChordQuality) {
+    match variant % 3 {
+        0 => ((next_root_pc + 7) % 12, ChordQuality::Dom9),
+        1 => ((next_root_pc + 1) % 12, ChordQuality::Dom9),
+        _ => ((next_root_pc + 11) % 12, ChordQuality::Dim7),
+    }
+}
 
 /// Rootless (or near-rootless) 4-note pitch-class intervals for each chord quality.
 fn voicing_pcs(quality: ChordQuality) -> [u8; 4] {
@@ -266,6 +603,7 @@ fn voicing_pcs(quality: ChordQuality) -> [u8; 4] {
         ChordQuality::Dom13 => [4, 9, 10, 2],                     // 3, 13, b7, 9
         ChordQuality::Dom7b9 => [4, 7, 10, 1],                    // 3, 5, b7, b9
         ChordQuality::HalfDim7 => [3, 6, 10, 0],                  // b3, b5, b7, 1
+        ChordQuality::Dim7 => [0, 3, 6, 9],                       // 1, b3, b5, bb7
         ChordQuality::Sus4Dom9 => [5, 7, 10, 2],                  // 4, 5, b7, 9
     }
 }
@@ -283,6 +621,7 @@ pub fn chord_tone_pcs(root_pc: u8, quality: ChordQuality) -> ([u8; 5], usize) {
         ChordQuality::Dom13 => &[0, 4, 9, 10, 2],
         ChordQuality::Dom7b9 => &[0, 4, 7, 10, 1],
         ChordQuality::HalfDim7 => &[0, 3, 6, 10],
+        ChordQuality::Dim7 => &[0, 3, 6, 9],
         ChordQuality::Sus4Dom9 => &[0, 5, 7, 10, 2],
     };
     let mut out = [0u8; 5];
@@ -439,6 +778,17 @@ pub fn is_valid_voicing(notes: &[u8; 4], quality: ChordQuality) -> bool {
 /// Builds a rootless 4-note chord voicing in MIDI 52..=76 with smooth voice leading
 /// from `prev_voicing`.
 pub fn voice_chord(root_pc: u8, quality: ChordQuality, prev_voicing: Option<&[u8; 4]>) -> [u8; 4] {
+    voice_chord_with_bias(root_pc, quality, prev_voicing, 0)
+}
+
+/// Builds a rootless 4-note chord voicing in MIDI 52..=76 with optional `register_bias`
+/// (in semitones, e.g. -4..=+4) to vary inversions/register across repeats.
+pub fn voice_chord_with_bias(
+    root_pc: u8,
+    quality: ChordQuality,
+    prev_voicing: Option<&[u8; 4]>,
+    register_bias: i32,
+) -> [u8; 4] {
     let raw_pcs = voicing_pcs(quality);
     let mut pcs = [0u8; 4];
     for i in 0..4 {
@@ -451,7 +801,6 @@ pub fn voice_chord(root_pc: u8, quality: ChordQuality, prev_voicing: Option<&[u8
 
     // Try all 4 inversions, both close and drop-2, across octave transpositions.
     for inv in 0..4 {
-        // Construct close-position ascending stack starting from pcs[inv] in octave 3..=5.
         for base_oct in 3..=5i32 {
             let mut close = [0i32; 4];
             let mut cur = base_oct * 12 + pcs[inv] as i32;
@@ -467,17 +816,30 @@ pub fn voice_chord(root_pc: u8, quality: ChordQuality, prev_voicing: Option<&[u8
             }
 
             // Candidate 1: close position
-            consider_candidate(&close, quality, prev_voicing, &mut best, &mut best_cost);
+            consider_candidate(
+                &close,
+                quality,
+                prev_voicing,
+                register_bias,
+                &mut best,
+                &mut best_cost,
+            );
 
             // Candidate 2: drop-2 (drop the second-highest note down an octave)
             let mut drop2 = [close[2] - 12, close[0], close[1], close[3]];
             drop2.sort_unstable();
-            consider_candidate(&drop2, quality, prev_voicing, &mut best, &mut best_cost);
+            consider_candidate(
+                &drop2,
+                quality,
+                prev_voicing,
+                register_bias,
+                &mut best,
+                &mut best_cost,
+            );
         }
     }
 
     best.unwrap_or_else(|| {
-        // Fallback (should never trigger; verified by exhaustive unit tests)
         let mut fallback = [52 + pcs[0], 52 + pcs[1], 52 + pcs[2], 52 + pcs[3]];
         fallback.sort_unstable();
         fallback
@@ -488,6 +850,7 @@ fn consider_candidate(
     cand_i32: &[i32; 4],
     quality: ChordQuality,
     prev_voicing: Option<&[u8; 4]>,
+    register_bias: i32,
     best: &mut Option<[u8; 4]>,
     best_cost: &mut i32,
 ) {
@@ -504,23 +867,22 @@ fn consider_candidate(
         return;
     }
 
+    let target_center = 64 + register_bias;
+    let mean = (cand[0] as i32 + cand[1] as i32 + cand[2] as i32 + cand[3] as i32) / 4;
+
     let cost = if let Some(prev) = prev_voicing {
         let mut movement = 0i32;
         for i in 0..4 {
-            movement += (cand[i] as i32 - prev[i] as i32).abs() * 4;
+            movement += (cand[i] as i32 - prev[i] as i32 - register_bias / 2).abs() * 4;
         }
-        // Prefer smooth top-voice motion.
         let top_jump = (cand[3] as i32 - prev[3] as i32).abs();
-        if top_jump > 5 {
-            movement += (top_jump - 5) * 3;
+        if top_jump > 6 {
+            movement += (top_jump - 6) * 3;
         }
-        // Slight gravity toward center (~64) so voicings don't drift to edges over hours.
-        let mean = (cand[0] as i32 + cand[1] as i32 + cand[2] as i32 + cand[3] as i32) / 4;
-        movement += (mean - 64).abs();
+        movement += (mean - target_center).abs() * 2;
         movement
     } else {
-        let mean = (cand[0] as i32 + cand[1] as i32 + cand[2] as i32 + cand[3] as i32) / 4;
-        (mean - 63).abs() * 4 + (cand[3] as i32 - cand[0] as i32)
+        (mean - target_center).abs() * 4 + (cand[3] as i32 - cand[0] as i32)
     };
 
     if cost < *best_cost {

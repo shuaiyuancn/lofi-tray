@@ -1,4 +1,4 @@
-use crate::composer::{BarEvents, Composer, TuneConfig};
+use crate::composer::{BarEvents, Composer, TuneConfig, TuneHistory};
 use crate::fx::FxChain;
 use crate::rng::Rng;
 use crate::synth::Synth;
@@ -16,8 +16,7 @@ pub struct Engine {
     master_rng: Rng,
     mood: Mood,
     tune_index: u64,
-    prev_key_pc: Option<u8>,
-    prev_prog_idx: Option<usize>,
+    history: TuneHistory,
 
     composer: Composer,
     bar_events: BarEvents,
@@ -43,8 +42,9 @@ impl Engine {
     pub fn with_mood(seed: u64, sample_rate: u32, mood: Mood) -> Self {
         let sr = sample_rate.max(8000);
         let mut master_rng = Rng::new(seed);
+        let mut history = TuneHistory::new();
         let first_tune_seed = master_rng.next_u64();
-        let mut composer = Composer::new(first_tune_seed, mood, None, None);
+        let mut composer = Composer::new_with_history(first_tune_seed, mood, &mut history);
 
         let mut synth = Box::new(Synth::new(sr, seed));
         let mut fx = Box::new(FxChain::new(sr, seed));
@@ -54,16 +54,12 @@ impl Engine {
         let mut bar_events = BarEvents::empty();
         composer.generate_next_bar(sr, &mut bar_events);
 
-        let prev_key_pc = Some(composer.config.key_pc);
-        let prev_prog_idx = Some(composer.config.progression_idx);
-
         Self {
             sample_rate: sr,
             master_rng,
             mood,
             tune_index: 0,
-            prev_key_pc,
-            prev_prog_idx,
+            history,
             composer,
             bar_events,
             event_cursor: 0,
@@ -91,6 +87,10 @@ impl Engine {
         &self.composer.config
     }
 
+    pub fn dropped_events(&self) -> usize {
+        self.bar_events.dropped_events
+    }
+
     pub fn set_mood(&mut self, mood: Mood) {
         if self.mood != mood {
             self.mood = mood;
@@ -113,9 +113,7 @@ impl Engine {
 
     fn start_fresh_tune(&mut self, clear_fx: bool) {
         let tune_seed = self.master_rng.next_u64();
-        self.composer = Composer::new(tune_seed, self.mood, self.prev_key_pc, self.prev_prog_idx);
-        self.prev_key_pc = Some(self.composer.config.key_pc);
-        self.prev_prog_idx = Some(self.composer.config.progression_idx);
+        self.composer = Composer::new_with_history(tune_seed, self.mood, &mut self.history);
         self.tune_index = self.tune_index.wrapping_add(1);
 
         if clear_fx {

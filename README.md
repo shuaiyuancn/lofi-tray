@@ -2,7 +2,7 @@
 
 Endless lofi music for focus and study, synthesised on your PC. It is a Windows tray app written in Rust, with no window, samples or network access.
 
-Each tune gets its own key, tempo, chord progression, drum pattern and melody, lasts about 2 to 4 minutes, and leads into the next one.
+Each tune gets its own key, tempo, chord progressions, groove, instruments, melodies and song structure, lasts 2 to 3 minutes, and leads into the next one. Recent tunes are remembered so their progressions, instruments and grooves are not repeated straight away.
 
 ## Install
 
